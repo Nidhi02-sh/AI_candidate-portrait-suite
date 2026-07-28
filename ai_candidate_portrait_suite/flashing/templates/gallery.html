@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>My Saved Photos — AI Candidate Portrait Suite</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen">
+<div class="max-w-4xl mx-auto py-10 px-4">
+
+  <div class="flex items-center justify-between mb-6">
+    <h1 class="text-2xl font-bold text-slate-800">My Saved Photos</h1>
+    <a href="/" class="text-sm text-indigo-600 hover:underline">← Back to processor</a>
+  </div>
+
+  <p class="text-xs text-slate-500 mb-6">
+    These photos were explicitly saved to this server's disk when you ticked
+    "Save this photo" during processing. Delete anything you no longer need.
+  </p>
+
+  <div id="grid" class="grid grid-cols-2 sm:grid-cols-3 gap-4"></div>
+  <p id="empty" class="text-sm text-slate-400 hidden">No saved photos yet.</p>
+</div>
+
+<script>
+async function loadGallery() {
+  const res = await fetch('/gallery/list');
+  const records = await res.json();
+  const grid = document.getElementById('grid');
+  if (records.length === 0) {
+    document.getElementById('empty').classList.remove('hidden');
+    return;
+  }
+  grid.innerHTML = records.map(r => `
+    <div class="bg-white rounded-xl shadow p-3" id="card-${r.id}">
+      <img src="/gallery/${r.id}/image" class="rounded-lg w-full mb-2 border">
+      <p class="text-xs font-medium text-slate-700">${r.preset_label}</p>
+      <p class="text-xs text-slate-400">${r.width}×${r.height}px · ${r.size_kb}KB</p>
+      <div class="flex gap-2 mt-2">
+        <a href="/gallery/${r.id}/download"
+           class="flex-1 text-center text-xs bg-emerald-600 text-white rounded-lg py-1.5">Download</a>
+        <button onclick="deletePhoto('${r.id}')"
+           class="flex-1 text-xs bg-red-100 text-red-700 rounded-lg py-1.5">Delete</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function deletePhoto(id) {
+  if (!confirm('Delete this saved photo permanently?')) return;
+  await fetch(`/gallery/${id}/delete`, { method: 'POST' });
+  document.getElementById(`card-${id}`).remove();
+}
+
+loadGallery();
+</script>
+</body>
+</html>
